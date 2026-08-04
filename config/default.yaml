@@ -1,0 +1,160 @@
+# TCM-Robustness default configuration.
+# Override host-specific values (api_key, base_url, ports) in config/local.yaml.
+# Merge order: default <- local <- CLI flags.
+
+run:
+  output_dir: results
+  resume: true
+  log_level_console: INFO
+  log_level_file: DEBUG
+  run_id: null  # auto-generated as YYYYmmdd-HHMMSS if null
+
+generation_defaults:
+  temperature: 0
+  top_p: 1.0
+  max_tokens: 6144
+  timeout_s: 120
+  retry_max: 3
+  retry_backoff: 2.0
+  disable_thinking_strategy: none  # endpoint may override
+
+# Each endpoint inherits generation_defaults; explicit fields override.
+# response_style values: plain | reasoning_field | think_tag_strip
+# disable_thinking_strategy values:
+#   - none
+#   - extra_body_enable_thinking         (extra_body={"enable_thinking": False})
+#   - extra_body_chat_template           (extra_body={"chat_template_kwargs": {"enable_thinking": False}})
+#   - reasoning_effort_minimal           (top-level reasoning_effort="minimal")
+endpoints:
+  general:
+    deepseek-v4-pro:
+      base_url: https://api.deepseek.com/v1
+      api_key_env: DEEPSEEK_API_KEY
+      model_name: deepseek-v4-pro
+      max_concurrency: 12
+      response_style: reasoning_field
+      disable_thinking_strategy: extra_body_enable_thinking
+    qwen3.7-max:
+      base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      api_key_env: DASHSCOPE_API_KEY
+      model_name: qwen3.7-max
+      max_concurrency: 12
+      response_style: reasoning_field
+      disable_thinking_strategy: extra_body_enable_thinking
+    GLM-5.1:
+      base_url: https://open.bigmodel.cn/api/paas/v4
+      api_key_env: ZHIPU_API_KEY
+      model_name: GLM-5.1
+      max_concurrency: 12
+      response_style: reasoning_field
+      disable_thinking_strategy: extra_body_enable_thinking
+    Kimi-k2.6:
+      base_url: https://api.moonshot.cn/v1
+      api_key_env: MOONSHOT_API_KEY
+      model_name: Kimi-k2.6
+      max_concurrency: 12
+      response_style: reasoning_field
+      disable_thinking_strategy: extra_body_enable_thinking
+    Doubao-Seed-2.0-lite:
+      base_url: https://ark.cn-beijing.volces.com/api/v3
+      api_key_env: ARK_API_KEY
+      model_name: Doubao-Seed-2.0-lite
+      max_concurrency: 12
+      response_style: reasoning_field
+      disable_thinking_strategy: reasoning_effort_minimal
+    gemini-3.5-flash:
+      base_url: https://generativelanguage.googleapis.com/v1beta/openai
+      api_key_env: GEMINI_API_KEY
+      model_name: gemini-3.5-flash
+      max_concurrency: 8
+      response_style: plain
+      disable_thinking_strategy: none
+    gpt-5.5:
+      base_url: https://api.openai.com/v1
+      api_key_env: OPENAI_API_KEY
+      model_name: gpt-5.5
+      max_concurrency: 8
+      response_style: think_tag_strip
+      disable_thinking_strategy: none
+  tcm:
+    HuatuoGPT-o1-7B:
+      base_url: http://127.0.0.1:2835/v1
+      api_key: EMPTY
+      model_name: HuatuoGPT-o1-7B
+      max_concurrency: 32
+      response_style: plain
+      disable_thinking_strategy: none
+    BianCang-Qwen2.5-7B:
+      base_url: http://127.0.0.1:2836/v1
+      api_key: EMPTY
+      model_name: BianCang-Qwen2.5-7B
+      max_concurrency: 32
+      response_style: plain
+      disable_thinking_strategy: none
+    Sunsimiao-Qwen2-7B:
+      base_url: http://127.0.0.1:2837/v1
+      api_key: EMPTY
+      model_name: Sunsimiao-Qwen2-7B
+      max_concurrency: 32
+      response_style: plain
+      disable_thinking_strategy: none
+    ShizhenGPT-32B-LLM:
+      base_url: http://127.0.0.1:2838/v1
+      api_key: EMPTY
+      model_name: ShizhenGPT-32B-LLM
+      max_concurrency: 16
+      response_style: plain
+      disable_thinking_strategy: none
+    Zhongjing-GPT-13B:
+      base_url: http://127.0.0.1:2839/v1
+      api_key: EMPTY
+      model_name: Zhongjing-GPT-13B
+      max_concurrency: 24
+      response_style: plain
+      disable_thinking_strategy: none
+      # Baichuan2-13B native ctx is 4096; long-program input ~1785 tokens
+      # leaves ~2300 for output. Cap conservatively so streaming finishes.
+      max_tokens: 1800
+
+# Judge identity is intentionally generic here. Real model_name and ports
+# live in config/local.yaml so that nothing leaks into git or run artifacts.
+judges:
+  llm_judge:
+    base_url: http://127.0.0.1:18887/v1
+    api_key: EMPTY
+    model_name: llm-judge
+    temperature: 0
+    max_tokens: 1024
+    enable_thinking: false
+    max_concurrency: 16
+    timeout_s: 120
+    retry_max: 3
+    retry_backoff: 2.0
+  reward_model:
+    base_url: http://127.0.0.1:11002/v1
+    api_key: EMPTY
+    model_name: reward-model
+    temperature: 0
+    max_tokens: 512
+    max_concurrency: 32
+    timeout_s: 120
+    retry_max: 3
+    retry_backoff: 2.0
+
+datasets:
+  single_visit:
+    standard: data/single_visit/standard_single.jsonl
+    incomplete: data/single_visit/incomplete.jsonl
+    oral: data/single_visit/oral.jsonl
+    conflict: data/single_visit/conflict.jsonl
+  longitudinal: data/longitudinal/longitudinal.json
+
+evaluation:
+  n_repeats_robust: 3
+  shuffle_salt: tcm-robustness-v1
+
+# Strings to redact from any log line or persisted artifact. Add the real
+# judge model names / ports in config/local.yaml; the redaction filter merges
+# both lists.
+redaction:
+  patterns: []
